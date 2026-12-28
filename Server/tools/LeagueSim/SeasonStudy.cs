@@ -10,13 +10,16 @@ public static class SeasonStudy
     private static List<Report> Worlds(int first, int count, Func<int, Settings> of) =>
         Enumerable.Range(first, count).AsParallel().AsOrdered().WithDegreeOfParallelism(int.TryParse(Environment.GetEnvironmentVariable("SEASON_PARALLEL"), out int n) ? n : 2).Select(seed => Run(of(seed))).ToList();
 
+    // Student's 90 % for so many worlds.
+    private static double Student(int worlds) => worlds >= 16 ? 1.753 : worlds >= 8 ? 1.895 : 2.35;
+
     private static string N(double value, string form = "0.00") => value.ToString(form, CultureInfo.InvariantCulture);
 
     public static void Write(int first, int seeds, string only)
     {
         void Part(string name, Action print)
         {
-            if (only.Length > 0 && !name.StartsWith(only, StringComparison.Ordinal))
+            if (only.Length > 0 && !only.Split(',').Any(o => name.StartsWith(o, StringComparison.Ordinal)))
                 return;
             var watch = System.Diagnostics.Stopwatch.StartNew();
             Console.WriteLine($"\n## {name}\n");
@@ -25,7 +28,7 @@ public static class SeasonStudy
         }
         Part("builds", () =>
         {
-            var b = new Builds(7, Cryptforge.Arena.ArenaRules.FirstRelease);
+            var b = new Builds(7, Cryptforge.Arena.ArenaRules.FirstRelease, Rounds);
             Console.WriteLine("Fights won of 100 by the build at each tenth: " + string.Join(", ", Enumerable.Range(0, 11).Select(i => N(100 * b.Wins[Math.Min(Builds.Count - 1, i * Builds.Count / 10)], "0"))));
         });
         foreach ((string name, Func<int, Settings> of) in new (string, Func<int, Settings>)[]
@@ -41,21 +44,22 @@ public static class SeasonStudy
                 Console.WriteLine(Shape(runs));
                 Console.WriteLine(Earned(runs));
             });
-        void Cheats(string name, Ladder ladder, int each, params Way[] ways) => Part(name, () =>
+        void Played(bool settled, string name, Ladder ladder, int each, params (Way Way, double Sure)[] ways) => PlayedSo(settled, false, name, ladder, each, ways);
+        void PlayedSo(bool settled, bool spends, string name, Ladder ladder, int each, params (Way Way, double Sure)[] ways) => Part(name, () =>
         {
             // Against the honest twin of the same world, the band from seed to seed (Student's 90 % for so many).
             string Less(List<Report> runs, List<Report> honest, Func<Player, double> of, string form)
             {
                 double[] d = runs.Zip(honest, (a, b) => a.Players.Where(p => p.Marked).Zip(b.Players.Where(p => p.Marked), (x, y) => of(x) - of(y)).Average()).ToArray();
-                double mean = d.Average(), spread = Math.Sqrt(d.Sum(x => (x - mean) * (x - mean)) / Math.Max(1, d.Length - 1) / d.Length) * (d.Length >= 8 ? 1.895 : 2.35);
+                double mean = d.Average(), spread = Math.Sqrt(d.Sum(x => (x - mean) * (x - mean)) / Math.Max(1, d.Length - 1) / d.Length) * Student(d.Length);
                 return $"{(mean >= 0 ? "+" : "")}{N(mean, form)} (±{N(spread, form)})";
             }
             Console.WriteLine("| Way | Fights won of 100 | Points a week | less the honest twin | Mean league | less the twin | Scrolls a month | less the twin | Seals a month | less the twin | A season's frame | less the twin | Named by the week's report, he or an account of his, of 100 weeks | Others named a week | Everybody else: fights won of 100 / points a week |");
             Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             List<Report>? honest = null;
-            foreach (Way way in ways)
+            foreach ((Way way, double sure) in ways)
             {
-                List<Report> runs = Worlds(first, seeds, s => new Settings(s, Newcomers: 150, Cheat: way, Cheats: each, Ladder: ladder));
+                List<Report> runs = Worlds(first, seeds, s => new Settings(s, Newcomers: 150, Settled: settled, Cheat: way, Cheats: each, Ladder: ladder, Sure: sure, Spends: spends));
                 honest ??= runs;
                 List<Player> mine = runs.SelectMany(r => r.Players.Where(p => p.Marked)).ToList();
                 int caught = 0, wrong = 0, weeks = 0;
@@ -72,19 +76,39 @@ public static class SeasonStudy
                 double all = runs[0].Weeks.Count;
                 var others = runs.SelectMany(r => r.Players.Where(p => !p.Marked && p.Owner < 0 && p.WeeksPlayed > 0)).ToList();
                 string Cell(Func<Player, double> of, string form = "0.0") => $"{N(mine.Average(of), form)} | {(way == Way.Honest ? "" : Less(runs, honest, of, form))}";
-                Console.WriteLine($"| {way} | {N(100.0 * mine.Sum(p => p.Won) / mine.Sum(p => p.Fought), "0")} | {Cell(p => p.PointsAll / all)} | {Cell(p => p.LeagueOf.Values.Average(), "0.00")} | " +
+                Console.WriteLine($"| {way}{(way == Way.Waits && sure != 0.9 ? " " + N(sure) : "")} | {N(100.0 * mine.Sum(p => p.Won) / mine.Sum(p => p.Fought), "0")} | {Cell(p => p.PointsAll / all)} | {Cell(p => p.LeagueOf.Values.Average(), "0.00")} | " +
                                   $"{Cell(p => 4.0 * p.Scrolls / all)} | {Cell(p => 4.0 * p.Seals / all)} | {Cell(p => p.Frames.Count == 0 ? 0 : p.Frames.Average(), "0.00")} | " +
                                   $"{N(100.0 * caught / weeks / each, "0")} | {N(wrong / (double)weeks, "0.0")} | {N(100.0 * others.Sum(p => p.Won) / others.Sum(p => p.Fought), "0")} / {N(others.Sum(p => p.PointsAll) / (double)others.Sum(p => p.WeeksPlayed), "0.0")} |");
             }
         });
+        void CheatsIn(bool settled, string name, Ladder ladder, int each, params Way[] ways) => Played(settled, name, ladder, each, ways.Select(w => (w, 0.9)).ToArray());
+        void Cheats(string name, Ladder ladder, int each, params Way[] ways) => CheatsIn(false, name, ladder, each, ways);
         Way[] every = Enum.GetValues<Way>();
         // Everything that is proposed, together.
         var proposal = new Ladder("the proposal", Counted: 15, ByRating: true, RisePercent: 30, Reset: false, BuildFirst: true);
-        Cheats("cheats", Ladder.Today, 10, every);
-        Cheats("first: only the build settled before the offer", new Ladder("the build first", BuildFirst: true), 10, Way.Honest, Way.Thinks, Way.Answers);
+        Cheats("cheats", Ladder.Today, 10, every.Where(w => w is not (Way.Waits or Way.Dives)).ToArray());
+        Cheats("first: only the build settled before the offer", new Ladder("the build first", BuildFirst: true), 10, Way.Honest, Way.Reads, Way.Thinks, Way.Answers, Way.Copies, Way.Waits);
         // Does what is proposed open a door of its own?
-        Cheats("under the proposal", proposal, 10, every);
+        Cheats("under the proposal", proposal, 10, every.Where(w => w != Way.Dives).ToArray());
         Cheats("asked twice: the proposal with two new offers a day, not twelve", proposal with { Asks = 2 }, 10, Way.Honest, Way.Reads, Way.Shops, Way.Feeds, Way.Thinks, Way.Answers);
+        // Which of its rules pays the one with the best build: the points by the foe? And where everybody has it?
+        Cheats("not by the foe: the proposal, but every win pays two", proposal with { ByRating = false }, 10, Way.Honest, Way.Reads, Way.Shops, Way.Feeds, Way.Thinks, Way.Answers, Way.Copies, Way.Waits);
+        CheatsIn(true, "found: the proposal, and all have found the best builds", proposal, 10, Way.Honest, Way.Reads, Way.Answers);
+        // The foe is given and not chosen: does that leave the program only the best build?
+        Way[] dealt = { Way.Honest, Way.Thinks, Way.Copies, Way.Waits };
+        Cheats("dealt, today: the build settled first, and one foe given", new Ladder("dealt", BuildFirst: true, Asks: 0, Dealt: true), 10, dealt);
+        Cheats("dealt, under the proposal: one foe given", proposal with { Asks = 0, Dealt = true }, 10, dealt);
+        Cheats("dealt, and not by the foe: the proposal, one foe given, every win pays two", proposal with { Asks = 0, Dealt = true, ByRating = false }, 10, dealt);
+        // And if the patient one is content with less than nine of ten? 0: he fights whomever he is given, with the build that does best against yesterday's cards.
+        (Way, double)[] bars = { (Way.Honest, 0.9), (Way.Waits, 0), (Way.Waits, 0.4), (Way.Waits, 0.6), (Way.Waits, 0.75) };
+        Played(false, "bars, today: the build settled first, one foe given; the patient one content with 0, 40, 60, 75 of 100", new Ladder("dealt", BuildFirst: true, Asks: 0, Dealt: true), 10, bars);
+        Played(false, "bars, under the proposal: one foe given", proposal with { Asks = 0, Dealt = true }, 10, bars);
+        Played(false, "bars, today: only the build settled first", new Ladder("the build first", BuildFirst: true), 10, bars);
+        // The patient one that lets no ticket go to waste; and the old tricks where one foe is given, with a new one that the fights without pay would open.
+        PlayedSo(false, true, "spends, today: only the build settled first; the patient one fights the best on offer when its asking is used up", new Ladder("the build first", BuildFirst: true), 10, (Way.Honest, 0.9), (Way.Waits, 0.9), (Way.Waits, 0.75), (Way.Waits, 0.6));
+        Way[] tricks = { Way.Honest, Way.OpenDoor, Way.Feeds, Way.Dives };
+        Cheats("tricks, under the proposal: one foe given", proposal with { Asks = 0, Dealt = true }, 10, tricks);
+        Cheats("tricks, and not by the foe: the proposal, one foe given, every win pays two", proposal with { Asks = 0, Dealt = true, ByRating = false }, 10, tricks);
         // Three hundred of the first thousand who think, not ten.
         Cheats("many who think, today", Ladder.Today, 300, Way.Honest, Way.Thinks);
         Cheats("many who think, under the proposal", proposal, 300, Way.Honest, Way.Thinks);
@@ -102,10 +126,10 @@ public static class SeasonStudy
                 {
                     double[] d = runs.Select(r => of(Stayed(r))).ToArray();
                     double mean = d.Average();
-                    return Math.Sqrt(d.Sum(x => (x - mean) * (x - mean)) / Math.Max(1, d.Length - 1) / d.Length) * (d.Length >= 8 ? 1.895 : 2.35);
+                    return Math.Sqrt(d.Sum(x => (x - mean) * (x - mean)) / Math.Max(1, d.Length - 1) / d.Length) * Student(d.Length);
                 }
                 string Three(Func<IEnumerable<Player>, double> of, string form) => string.Join(" / ", new[] { 1, 2, 3 }.Select(h => stayed.Where(p => p.Habit == Habits[h]).ToList() is { Count: > 0 } x ? N(of(x), form) : "-"));
-                double Rose(List<Player> of) => 100.0 * of.Count(p => p.Habit == Habits[1] && p.Best > 0) / Math.Max(1, of.Count(p => p.Habit == Habits[1]));
+                double Rose(List<Player> of) => 100.0 * of.Count(p => p.Habit == Habits[1] && p.LeagueOf.Values.Any(l => l > 0)) / Math.Max(1, of.Count(p => p.Habit == Habits[1]));
                 double BySkill(List<Player> of) => Rank(of, p => p.SkillAll / p.WeeksPlayed);
                 double ByFights(List<Player> of) => Rank(of, p => p.Fought / (double)p.WeeksPlayed);
                 double active = runs.Average(r => r.Weeks[12].Active);
@@ -129,6 +153,7 @@ public static class SeasonStudy
             new Ladder("the best fifteen count, and a win pays by the foe", Counted: 15, ByRating: true, Best: true),
             new Ladder("the same, three tenths rise", Counted: 15, ByRating: true, RisePercent: 30),
             new Ladder("the same, and no reset between seasons", Counted: 15, ByRating: true, RisePercent: 30, Reset: false),
+            new Ladder("the first fifteen, three tenths rise, no reset, every win pays two", Counted: 15, RisePercent: 30, Reset: false),
             new Ladder("the best fifteen, by the foe, three tenths, no reset", Counted: 15, ByRating: true, RisePercent: 30, Reset: false, Best: true));
     }
     // Spearman's rank correlation of the mean league a player fought in with something of his; nought: nothing to do with it, one: all.

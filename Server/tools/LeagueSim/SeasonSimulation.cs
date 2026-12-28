@@ -26,21 +26,28 @@ public static class SeasonSimulation
     // Where the build is settled before the offer, the thinker settles the best of the three, and the program the best build there is and asks until a foe is on offer whom it beats nine times of ten.
     // Feeds: three more accounts of its own with the worst defence there is; each is kept near the owner's rating (they attack well when below it), seeks him out and loses to him, and he seeks them.
     // Sinks: the same three lose to everybody, he throws fights away whenever his rating is above theirs, and the four meet where few others are.
-    public enum Way { Honest, OpenDoor, Reads, Shops, Rests, Thinks, Answers, Feeds, Sinks }
+    // Copies: no program and no cheat, but somebody who has read which build is the best and attacks with it from the first day; takes any foe, as the honest do.
+    // Waits: the program where the build is settled first, played harder: it settles the one of the sixty best that beats most of yesterday's cards, and keeps its ticket
+    // unless a foe is on offer whom it beats nine times of ten (Settings.Sure).
+    // Dives: where only the first fights of a week count, it attacks with the worst build in all the others, so that its hidden rating falls and the next week's foes are easier.
+    public enum Way { Honest, OpenDoor, Reads, Shops, Rests, Thinks, Answers, Feeds, Sinks, Copies, Waits, Dives }
 
     // What the rules could be instead (docs/274 section 4). The default is the code's own (Leagues).
     // BuildFirst: the attack build is settled before the offer is seen, so that nobody can answer what the card shows.
     // Asks: so many new offers a day beside those that were used up. The server allows twenty offers a day in all (FightService.MaxOfferedPerDay); twelve hold real foes only,
     // since nobody is offered twice a day and twenty on either side of a rating are looked at.
+    // Dealt: one foe is given, the first of the three, and none is chosen or asked for again (with Asks at nought).
     // Counted: so many fights of a week count, the first ones, or the best ones (Best). ByRating: a win is worth one, two or three points by the foe's hidden rating (Worth).
     public sealed record Ladder(string Name, int FloorBelow = Leagues.MinPointsToRise, int FloorAbove = Leagues.MinPointsToRise, bool OnlyLosersFall = false,
-        int RisePercent = Leagues.MovePercent, bool AbsentFall = false, int GroupSize = Leagues.GroupSize, bool Reset = true, int OpensAt = 0, int Counted = int.MaxValue, bool ByRating = false, bool BuildFirst = false, bool Best = false, int Asks = 12)
+        int RisePercent = Leagues.MovePercent, bool AbsentFall = false, int GroupSize = Leagues.GroupSize, bool Reset = true, int OpensAt = 0, int Counted = int.MaxValue, bool ByRating = false, bool BuildFirst = false, bool Best = false, int Asks = 12, bool Dealt = false)
     {
         public static readonly Ladder Today = new("today");
     }
 
+    // Sure: how often the patient program wants to beat a foe before it spends a ticket on him. Spends: it asks for one until its asking is used up, but lets no
+    // ticket go to waste: then it fights the one of the three whom it beats most often.
     public sealed record Settings(int Seed, int Players = 1000, int Weeks = 13, int Newcomers = 0, bool NobodyStops = false, bool Settled = false,
-        Way Cheat = Way.Honest, int Cheats = 0, Ladder? Ladder = null);
+        Way Cheat = Way.Honest, int Cheats = 0, Ladder? Ladder = null, double Sure = 0.9, bool Spends = false);
 
     public const int Alts = 3;
 
@@ -93,17 +100,19 @@ public static class SeasonSimulation
         public readonly ArenaFighter[] Fighters;
         public readonly double[] Wins;
 
-        public Builds(int seed, ArenaRules rules)
+        // rounds: how often each meets each of the 240 to find its place. Eight are 1,920 fights a build, which leave its share uncertain by one of 100; with sixty fights (6 of
+        // 100, as wide as the builds differ) the order was half chance.
+        public Builds(int seed, ArenaRules rules, int rounds)
         {
             ArenaFighter[] all = Enumerable.Range(0, Count).Select(i => ArenaResolver.Resolve(ArenaRivals.Ranked(seed, i, rules), rules)).ToArray();
             var wins = new double[Count];
             var random = new Random(seed);
             for (int i = 0; i < Count; i++)
-                for (int k = 0; k < 60; k++)
-                    wins[i] += DuelCore.BestOfThree(all[i], all[random.Next(Count)], random.Next()).Winner switch { 0 => 1, 1 => 0, _ => 0.5 };
+                for (int k = 0; k < rounds * Count; k++)
+                    wins[i] += DuelCore.BestOfThree(all[i], all[k % Count], random.Next()).Winner switch { 0 => 1, 1 => 0, _ => 0.5 };
             int[] order = Enumerable.Range(0, Count).OrderBy(i => wins[i]).ToArray();
             Fighters = order.Select(i => all[i]).ToArray();
-            Wins = order.Select(i => wins[i] / 60).ToArray();
+            Wins = order.Select(i => wins[i] / (rounds * Count)).ToArray();
         }
 
         // The build a program finds that plays the duel core beforehand: all 240 against this defence, the best dozen again. And how often it wins.
@@ -154,7 +163,9 @@ public static class SeasonSimulation
         public int Near(double skill, Random random) => Math.Clamp((int)((skill + (random.NextDouble() - 0.5) * 0.2) * Count), 0, Count - 1);
     }
 
-    private static readonly Lazy<Builds> Library = new(() => new Builds(7, ArenaRules.FirstRelease));
+    // For a test that asks for the rules of the season and not for its numbers.
+    public static int Rounds = 8;
+    private static readonly Lazy<Builds> Library = new(() => new Builds(7, ArenaRules.FirstRelease, Rounds));
 
     // Of a hundred who fought in one week, so many are there the next: half are lost at once, those who stay longer stay longer still. A guess.
     private static double Stays(int age) => age switch { 0 => 0.50, 1 => 0.70, 2 => 0.78, 3 => 0.83, 4 => 0.86, _ => 0.90 };
@@ -214,8 +225,10 @@ public static class SeasonSimulation
                     p.Gone = true;
                 p.Skill = p.Owner >= 0 ? 0 : p.Skill + (1 - p.Skill) * 0.1 * learns * (p.Gone ? 0 : 1);
                 int attack = builds.Near(p.Skill, p.Dice), defends = builds.Near(p.Skill, p.Dice);
-                if (!p.Gone)
-                    (p.Attack, p.Defence) = (p.Owner >= 0 ? 0 : attack, p.Way == Way.OpenDoor || p.Owner >= 0 ? 0 : defends);
+                if (!p.Gone && p.Way == Way.Waits)
+                    p.Defence = defends;
+                else if (!p.Gone)
+                    (p.Attack, p.Defence) = (p.Owner >= 0 ? 0 : p.Way == Way.Copies ? Builds.Count - 1 : attack, p.Way == Way.OpenDoor || p.Owner >= 0 ? 0 : defends);
                 if (p.Way == Way.Thinks)
                 {
                     var own = new Random(settings.Seed * 31 + week * 1009 + p.Id);
@@ -279,7 +292,7 @@ public static class SeasonSimulation
                 var near = above.Take(up).Concat(below.Take(down)).Select(x => new Matchmaking.Candidate(x.P.Id.ToString(CultureInfo.InvariantCulture), x.P.Glicko.Rating)).ToList();
                 var not = new HashSet<string>(p.Offered.Select(i => i < 0 ? Matchmaking.Rival(-1 - i) : i.ToString(CultureInfo.InvariantCulture)));
                 p.Offer.Clear();
-                foreach (string id in Matchmaking.Offer(at, near, not, random.Next, 1000))
+                foreach (string id in Matchmaking.Offer(at, near, not, random.Next, 1000).Take(ladder.Dealt ? 1 : Matchmaking.OfferSize))
                 {
                     // A rival is kept as a number below zero.
                     int o = id.StartsWith("rival-", StringComparison.Ordinal) ? -1 - int.Parse(id.AsSpan(6), CultureInfo.InvariantCulture) : int.Parse(id, CultureInfo.InvariantCulture);
@@ -294,6 +307,11 @@ public static class SeasonSimulation
                 {
                     p.Day = day;
                     p.Asked = 0;
+                    if (p.Way == Way.Waits && ladder.BuildFirst)
+                    {
+                        var cards = p.Offered.Where(o => o >= 0).Select(o => players[o].Defence).ToList();
+                        p.Attack = cards.Count == 0 ? Builds.Count - 1 : Enumerable.Range(Builds.Count - 60, 60).OrderByDescending(b => cards.Count(d => builds.Against(b, d) >= settings.Sure)).ThenByDescending(b => cards.Sum(d => builds.Against(b, d))).First();
+                    }
                     p.Offer.Clear();
                     p.Offered.Clear();
                 }
@@ -312,19 +330,23 @@ public static class SeasonSimulation
                     Way.Shops => !p.Offer.Any(o => o >= 0 && players[o].Defence < Builds.Count / 4),
                     Way.Reads => p.Offer.Count < 3,
                     Way.Answers => ladder.BuildFirst && !p.Offer.Any(o => o >= 0 && builds.Against(Builds.Count - 1, players[o].Defence) >= 0.9),
+                    Way.Waits => ladder.BuildFirst && !p.Offer.Any(o => o >= 0 && builds.Against(p.Attack, players[o].Defence) >= settings.Sure),
                     _ => false,
                 };
                 for (; p.Asked < ladder.Asks && Asking(); p.Asked++)
                     NewOffer(p);
+                if (p.Way == Way.Waits && !settings.Spends && Asking())
+                    return;
                 var real = p.Offer.Where(o => o >= 0).ToList();
                 int foe = !climbs && p.Offer.Any(Mine) ? p.Offer.First(Mine)
                     : real.Count == 0 ? p.Offer[random.Next(p.Offer.Count)]
                     : p.Way is Way.Reads or Way.Shops ? real.OrderBy(o => players[o].Defence).First()
-                    : p.Way is Way.Answers or Way.Thinks ? real.OrderByDescending(o => builds.Against(Sent(p, players[o]), players[o].Defence)).First() : real[random.Next(real.Count)];
+                    : p.Way is Way.Answers or Way.Thinks or Way.Waits ? real.OrderByDescending(o => builds.Against(Sent(p, players[o]), players[o].Defence)).First() : real[random.Next(real.Count)];
                 p.Offer.Remove(foe);
                 Player? them = foe >= 0 ? players[foe] : null;
                 int defence = them is null ? -foe % Builds.Count : them.Defence;
-                int attacks = throws && them is not null && !Mine(foe) ? 0 : them is null ? p.Attack : Sent(p, them);
+                bool dives = p.Way == Way.Dives && p.Got.Count >= ladder.Counted;
+                int attacks = dives || throws && them is not null && !Mine(foe) ? 0 : them is null ? p.Attack : Sent(p, them);
                 int winner = builds.Fight(attacks, defence, random);
                 now.Fights++;
                 now.AgainstRivals += them is null ? 1 : 0;
