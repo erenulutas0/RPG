@@ -64,6 +64,20 @@ public sealed class FrozenPhoneTests
             "Server/tests/PhoneOne is what is already in players' hands: an edit there changes no phone and hides what breaks on them. Put it back, and mend the server.");
     }
 
+    // Turned to true with the last FreezeThePhone, on the day the first build with the arena leaves the house. Until then a phone frozen earlier
+    // than the sources would be guarded here and never have been in anybody's hands.
+    private static readonly bool Shipped = false;
+
+    [Test]
+    public void UntilItShipsTheFrozenPhoneIsTodays()
+    {
+        if (Shipped)
+            Assert.Pass("the first phone is out: its copy stays as it went, whatever becomes of the sources");
+        foreach ((string from, string to) in Files())
+            Assert.That(File.Exists(to) && Lines(File.ReadAllText(to)) == Copy(from), Is.True,
+                Path.GetFileName(from) + " has changed since the phone was frozen, and no phone is out yet: run FreezeThePhone by name, pin its hash, commit");
+    }
+
     // ---- What the phone needs of its game: a network, JSON, a clock, a store. ----
 
     private sealed class Net : ITransport
@@ -199,13 +213,102 @@ public sealed class FrozenPhoneTests
 
         // The week turns; the token has died long since.
         host.Clock.Advance(TimeSpan.FromDays(8));
-        ClaimsReply claims = Got(await phone.Client.Claims(), "read its rewards a week later");
-        if (claims.claims.Length > 0)
-            Assert.That(Got(await phone.Client.Collect(claims.claims[0].claimId), "collect a reward").collected, Is.True);
+        Got(await phone.Client.Claims(), "read its rewards a week later");
         Assert.That(Got(await phone.Client.Export(), "export what is held of it").fights, Has.Length.EqualTo(tickets.ticketsPerDay));
         Got(await phone.Client.SignOutEverywhere(), "sign out everywhere");
         Got(await phone.Client.DeleteAccount(), "delete its account");
         Assert.That((await phone.Client.Account()).Outcome, Is.EqualTo(CallOutcome.SignedOut), "a deleted account reads as signed out, not as an error");
+    }
+
+    // Twenty phones fill a group, so no made-up rival stands in it, and whoever won it is paid - by the server's own closing of the week.
+    [Test]
+    public async Task TheFirstPhoneStillGetsTheRewardOfAWeekItWon()
+    {
+        await using TestHost host = await TestHost.Start();
+        var phones = new List<Phone>();
+        for (int i = 0; i < Leagues.FillTo; i++)
+        {
+            Phone phone = New(host);
+            Got(await phone.Client.CreateAccount(), "make an account");
+            Got(await phone.Client.SetDefence(Build()), "set its defence");
+            phones.Add(phone);
+        }
+        foreach (Phone phone in phones)
+            Got(await phone.Client.Fight(Against(Got(await phone.Client.Opponents(), "be offered opponents"), 0)), "fight");
+        Phone? first = null;
+        foreach (Phone phone in phones)
+        {
+            LeagueReply league = Got(await phone.Client.League(), "read its league");
+            Assert.That(league.standings, Has.Length.EqualTo(Leagues.FillTo));
+            Assert.That(league.standings.Select(row => row.points), Is.Ordered.Descending, "the first phone shows the table as it comes: the first moveCount rise, the last fall");
+            if (league.standings[0].isMe)
+                first = phone;
+        }
+        Assert.That(first, Is.Not.Null, "one of the twenty stands first, and each finds itself by isMe");
+        host.Clock.Advance(TimeSpan.FromDays(8));
+        ClaimsReply claims = Got(await first!.Client.Claims(), "read its rewards a week later");
+        Assert.That(claims.claims, Is.Not.Empty, "who won the lowest league's week is paid");
+        ClaimView paid = Got(await first.Client.Collect(claims.claims[0].claimId), "collect a reward");
+        Assert.That(paid.collected, Is.True);
+        Assert.That(paid.items.Select(i => i.id), Is.SubsetOf(new[] { "forge_seal", "efsun_scroll" }), "the two rewards of a week the first phone knows");
+        Assert.That(paid.items.Sum(i => i.count), Is.Positive);
+    }
+
+    // Who won is told by the rounds in the same answer; each side must have won once, or a changed word would pass by luck (it did, by one fight in two).
+    [Test]
+    public async Task ItKnowsWhoWonWhicheverSideThatIs()
+    {
+        await using TestHost host = await TestHost.Start();
+        Phone phone = New(host);
+        Got(await phone.Client.CreateAccount(), "make an account");
+        Got(await phone.Client.SetDefence(Build()), "set its defence");
+        var seen = new HashSet<string>();
+        for (int day = 0; day < 40 && !(seen.Contains("attacker") && seen.Contains("defender")); day++)
+        {
+            for (int ticket = 0; ticket < Tickets.PerDay; ticket++)
+            {
+                FightReply fight = Got(await phone.Client.Fight(Against(Got(await phone.Client.Opponents(refresh: true), "ask for others"), 0)), "fight");
+                Assert.That(fight.winner, Is.EqualTo(fight.attackerRounds > fight.defenderRounds ? "attacker" : fight.attackerRounds < fight.defenderRounds ? "defender" : "draw"));
+                seen.Add(fight.winner);
+            }
+            host.Clock.Advance(TimeSpan.FromDays(1));
+        }
+        Assert.That(seen, Is.SupersetOf(new[] { "attacker", "defender" }), "two hundred fights and one side never won: is the word still the same?");
+    }
+
+    // A fight is kept ninety days and stays whole as long: the first phone cannot show one without its events.
+    [Test]
+    public async Task AFightOfLongAgoStillPlays()
+    {
+        await using TestHost host = await TestHost.Start();
+        Phone phone = New(host);
+        Got(await phone.Client.CreateAccount(), "make an account");
+        Got(await phone.Client.SetDefence(Build()), "set its defence");
+        FightReply fight = Got(await phone.Client.Fight(Against(Got(await phone.Client.Opponents(), "be offered opponents"), 0)), "fight");
+        host.Clock.Advance(Cryptforge.Server.Host.Retention.FightsKept - TimeSpan.FromDays(1));
+        host.App.Services.GetRequiredService<Cryptforge.Server.Host.Retention>().Run();
+        FightReply again = Got(await phone.Client.FightById(fight.fightId), "read a fight of three months ago");
+        again.ticketsLeft = fight.ticketsLeft;
+        Assert.That(new TextJson().Write(again), Is.EqualTo(new TextJson().Write(fight)));
+    }
+
+    // Every answer to a fight was lost, and the phone is opened again two days later: the fight was fought, the ticket spent, and it is shown.
+    [Test]
+    public async Task AFightWhoseAnswersWereLostIsShownDaysLater()
+    {
+        await using TestHost host = await TestHost.Start();
+        Phone phone = New(host);
+        Got(await phone.Client.CreateAccount(), "make an account");
+        Got(await phone.Client.SetDefence(Build()), "set its defence");
+        FightRequest request = Against(Got(await phone.Client.Opponents(), "be offered opponents"), 0);
+        phone.Net.LoseAnswers = new ClientOptions().MaxAttempts;
+        Assert.That((await phone.Client.Fight(request)).IsOk, Is.False);
+        Assert.That(phone.Client.HasPendingFight, Is.True);
+        host.Clock.Advance(TimeSpan.FromDays(2));
+        FightReply shown = Got(await phone.Client.ResumePendingFight(), "be shown a fight whose answer was lost two days ago");
+        Assert.That(shown.defender.playerId.Length > 0 || shown.defender.isRival, Is.True);
+        Assert.That(phone.Client.HasPendingFight, Is.False);
+        Assert.That(Got(await phone.Client.FightHistory(), "read its fights").fights, Has.Length.EqualTo(1), "asked five times, fought once");
     }
 
     [Test]

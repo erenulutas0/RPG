@@ -237,7 +237,8 @@ public sealed class GoldenMessagesTests
         said.AddRange(Enumerable.Range(0, Leagues.Count).Select(l => ("league", Leagues.LeagueId(l))));
         for (int league = 0; league < Leagues.Count; league++)
             for (int rank = 0; rank < Leagues.GroupSize; rank++)
-                said.AddRange(Leagues.WeekReward(league, rank, 1).Select(i => ("item", i.Id)));
+                foreach (int points in Enumerable.Range(1, 120).Append(1000))
+                    said.AddRange(Leagues.WeekReward(league, rank, points).Select(i => ("item", i.Id)));
         said.AddRange(Enum.GetValues<ArenaEffect>().Select(e => ("why", DuelSummary.Id(e))));
         var frame = new Regex("^frame_s[1-9][0-9]*_league_[0-4]$");
         foreach (int season in new[] { 1, 2, 12 })
