@@ -145,6 +145,7 @@ public sealed class FirstDayTests
                      ("PerAddress", s.PerAddress, 300), ("PerToken", s.PerToken, 120), ("AccountsPerAddressPerHour", s.AccountsPerAddressPerHour, 10),
                      ("AccountsPerNetworkPerHour", s.AccountsPerNetworkPerHour, 150), ("SessionsPerAddress", s.SessionsPerAddress, 20),
                      ("RequestSeconds", s.RequestSeconds, 15), ("SaveSeconds", s.SaveSeconds, 240), ("MaxBodyBytes", s.MaxBodyBytes, 1024 * 1024), ("UploadsPerDay", s.UploadsPerDay, 20),
+                     ("NamesPerDay", s.NamesPerDay, 3),
                  })
             Assert.That(now, Is.GreaterThanOrEqualTo(then), name);
     }

@@ -118,7 +118,10 @@ public interface IStoreSession
     // The save quota (task 20): accepted uploads on a UTC day.
     int UploadsOn(string playerId, string day);
     void CountUpload(string playerId, string day);
-    // Retention: the days' own rows - tickets used, offers, uploads counted - of every UTC day before `today`; none is read
+    // Names drawn again on a UTC day (DisplayNames.DrawsPerDay). The name an account begins with is not counted.
+    int NamesDrawnOn(string playerId, string day);
+    void CountNameDrawn(string playerId, string day);
+    // Retention: the days' own rows - tickets used, offers, uploads and names counted - of every UTC day before `today`; none is read
     // once its day is over. How many went.
     int DeletePastDays(string today);
     // When anyone last did anything here: the newest fight, sign-in or account.

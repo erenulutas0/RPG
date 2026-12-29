@@ -105,6 +105,9 @@ Operators with access to the machine can read everything; that access is the own
 | upload_days.player_id | Whose uploads | The save quota (20 a UTC day) | Today's row only; older days go with the next upload or the next daily retention | Yes | Nobody |
 | upload_days.day | The UTC day | As above | As above | Yes | Nobody |
 | upload_days.uploads | Accepted uploads that day | As above | As above | Yes (activity) | Nobody |
+| name_days.player_id | Who drew another name | Three a UTC day (docs/311) | Today's row only; older days go with the next draw or the next daily retention | Yes | Nobody |
+| name_days.day | The UTC day | As above | As above | Yes | Nobody |
+| name_days.names | Names drawn again that day | As above | As above | Yes (activity) | Nobody |
 | weeks_closed.week | A closed week | Closing once | Kept (no player data) | No | Nobody |
 | weeks_closed.closed_at | When | Operations | Kept | No | Nobody |
 | clock.id | Always 1 | One row | Kept (no player data) | No | Nobody |
@@ -122,7 +125,7 @@ Operators with access to the machine can read everything; that access is the own
 
 - **Access and portability:** `GET /v1/account/export` returns the account, the save headers, the defence and the fight
   history (task 05), the league weeks and the reward claims (task 16). Not in it: the rating (hidden, question 4), and the
-  rows that serve one day or one sign-in - session times, the tickets, uploads and offers of the day, the fight keys
+  rows that serve one day or one sign-in - session times, the tickets, uploads, offers and drawn names of the day, the fight keys
   (question 11). The saves are in it as headers; their bytes come from `GET /v1/save/{revision}`.
 - **Erasure:** `DELETE /v1/account` removes every row that carries the player's id in one transaction; a fight shared
   with another player stays in that player's history with this side nameless (task 05, tested by scanning every
@@ -194,7 +197,7 @@ Today's store documents say the game has no account and sends no gameplay to a s
    and the policy must say?
 10. Legal ground for the abuse report and the rate limiter's in-memory address use: legitimate interest, and is a note
     in the policy enough?
-11. Must the export also list the rows that live a day (tickets, uploads, offers) and the session times, or is naming
+11. Must the export also list the rows that live a day (tickets, uploads, offers, names drawn) and the session times, or is naming
     them in the policy enough?
 12. Is the path for a player with neither secret nor Play Games link (section 3) enough proof, and is the wait of 14 days
     within the time the law allows (KVKK art. 13: 30 days)? The owner approved the path on 2026-12-22 (docs/95 decision 23);
