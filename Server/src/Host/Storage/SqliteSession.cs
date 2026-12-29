@@ -501,7 +501,7 @@ internal sealed class SqliteSession : IStoreSession
     public int DeletePastDays(string today)
     {
         int rows = 0;
-        foreach (string table in new[] { "tickets", "offers", "upload_days" })
+        foreach (string table in new[] { "tickets", "offers", "upload_days", "name_days" })
         {
             using SqliteCommand command = Command($"DELETE FROM {table} WHERE day < $d;", ("$d", today));
             rows += command.ExecuteNonQuery();
@@ -529,6 +529,19 @@ internal sealed class SqliteSession : IStoreSession
                 "ON CONFLICT (player_id, day) DO UPDATE SET uploads = uploads + 1;", ("$p", playerId), ("$d", day));
         // Only today's count matters: yesterday's and older go.
         Execute("DELETE FROM upload_days WHERE player_id = $p AND day < $d;", ("$p", playerId), ("$d", day));
+    }
+
+    public int NamesDrawnOn(string playerId, string day)
+    {
+        using SqliteCommand command = Command("SELECT names FROM name_days WHERE player_id = $p AND day = $d;", ("$p", playerId), ("$d", day));
+        return command.ExecuteScalar() is long n ? (int)n : 0;
+    }
+
+    public void CountNameDrawn(string playerId, string day)
+    {
+        Execute("INSERT INTO name_days (player_id, day, names) VALUES ($p, $d, 1) " +
+                "ON CONFLICT (player_id, day) DO UPDATE SET names = names + 1;", ("$p", playerId), ("$d", day));
+        Execute("DELETE FROM name_days WHERE player_id = $p AND day < $d;", ("$p", playerId), ("$d", day));
     }
 
     // The retention's rule over the players row `p`: one text, so the list and the delete ask the same question.

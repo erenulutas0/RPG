@@ -98,7 +98,8 @@ account that signed in by Play Games is not kept: Play Games finds it again.
 - **Renewing the secret (`RenewSecret`, the "stolen?" button) unlinks Play Games** (task 16). Offer the link again
   afterwards.
 
-**Not retried:** `RedrawName` (each call draws a new name), `LinkPlayGames` (its code works once) and `DeleteAccount`.
+**Not retried:** `RedrawName` (each call draws a new name; three a UTC day, then `Refused` `rate_limited`: show the wait
+from `RetryAfter`, which is hours here and under a minute when it is the general limit), `LinkPlayGames` (its code works once) and `DeleteAccount`.
 
 ## 2. The defence
 

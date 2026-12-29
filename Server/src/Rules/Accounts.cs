@@ -49,6 +49,10 @@ public static class Credentials
 // a noun and a number up to 9999 - 40 x 40 x 10,000 names. Not unique, and not meant to be: the player id is the key.
 public static class DisplayNames
 {
+    // How often a player may draw another name on a UTC day (LIST-9 task 170, docs/311; Server:Limits:NamesPerDay). A wanted pair
+    // of words is one draw in 1,600.
+    public const int DrawsPerDay = 3;
+
     private static readonly string[] Adjectives =
     {
         "Ashen", "Bold", "Brass", "Bright", "Cinder", "Copper", "Crimson", "Deep", "Ember", "Gilded",

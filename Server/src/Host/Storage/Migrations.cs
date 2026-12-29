@@ -209,6 +209,14 @@ public static class Migrations
                 waits         INTEGER NOT NULL
             ) STRICT;
             """),
+        new Migration(13, "how many names a player drew today", """
+            CREATE TABLE name_days (
+                player_id     TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+                day           TEXT NOT NULL,
+                names         INTEGER NOT NULL,
+                PRIMARY KEY (player_id, day)
+            ) STRICT;
+            """),
     };
 
     public static int Latest => All[^1].Version;

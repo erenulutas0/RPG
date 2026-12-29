@@ -14,6 +14,7 @@ namespace Cryptforge.Server.Host;
 //   PerAddress 300, PerToken 120, AccountsPerAddressAtOnce 30 and AccountsPerAddressPerHour 10 (an IPv6 caller by its /64),
 //   AccountsPerNetworkPerHour 150 (an IPv6 caller's /48), SessionsPerAddress 20, RequestSeconds 15, MaxBodyBytes 1 MB; for
 //   the save's own path SaveSeconds 240, SavesAtOnce 256 and SavesAtOncePerAddress 32 (SaveSlots, LIST-7 task 112).
+//   Counted in the store and not in memory: UploadsPerDay 20 and NamesPerDay 3, a UTC day for each player.
 public static class Limits
 {
     public const string Accounts = "accounts";
@@ -23,7 +24,8 @@ public static class Limits
 
     public sealed record Settings(int PerAddress, int PerToken, int AccountsPerAddressPerHour, int SessionsPerAddress,
         int RequestSeconds, long MaxBodyBytes, int MaxDatabaseMb, int UploadsPerDay, int AccountsPerNetworkPerHour = 150,
-        int SaveSeconds = 240, int SavesAtOnce = 256, int SavesAtOncePerAddress = 32, int AccountsPerAddressAtOnce = 30)
+        int SaveSeconds = 240, int SavesAtOnce = 256, int SavesAtOncePerAddress = 32, int AccountsPerAddressAtOnce = 30,
+        int NamesPerDay = Cryptforge.Server.Rules.DisplayNames.DrawsPerDay)
     {
         public static Settings From(IConfiguration configuration)
         {
@@ -34,7 +36,7 @@ public static class Limits
                 Int("UploadsPerDay", Cryptforge.Server.Rules.SaveBackup.UploadsPerDay), Int("AccountsPerNetworkPerHour", 150),
                 // Never shorter than any other request's.
                 Math.Max(Int("SaveSeconds", 240), Int("RequestSeconds", 15)), Int("SavesAtOnce", 256), Int("SavesAtOncePerAddress", 32),
-                Int("AccountsPerAddressAtOnce", 30));
+                Int("AccountsPerAddressAtOnce", 30), Int("NamesPerDay", Cryptforge.Server.Rules.DisplayNames.DrawsPerDay));
         }
     }
 

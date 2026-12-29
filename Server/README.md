@@ -64,7 +64,7 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `DELETE /v1/sessions/all` | revokes every session of the player -> 204 | 16 |
 | `POST /v1/account/secret` | `RenewSecretRequest` (current secret, new one made on the phone) -> 204; old secret and every session end; resendable | 16 |
 | `GET /v1/account` | -> `AccountReply` | 04 |
-| `POST /v1/account/name` | a new name from the word list -> `AccountReply` | 04 |
+| `POST /v1/account/name` | a new name from the word list, three times a UTC day (docs/311) -> `AccountReply` | 04 |
 | `POST /v1/account/play-games` | `LinkPlayGamesRequest` (a code, and the secret for a new link) -> `AccountReply`, 401, or 409 `play_games_taken` | 04, T58 |
 | `DELETE /v1/account` | `DeleteAccountRequest` (the secret, or a code of the linked Play Games account) deletes every row of the player -> 204, or 401 | 05, T58 |
 | `GET /v1/account/export` | -> `AccountExport` (account, saves, defence, fights) | 05 |
@@ -109,7 +109,8 @@ in `src/Rules/CoreIdentity.cs` move with them. So the phone and the server can n
 
 `Server:Limits:*` - `PerAddress` (300 a minute), `PerToken` (120 a minute), `AccountsPerAddressAtOnce` (30) and
 `AccountsPerAddressPerHour` (10: one more every six minutes, docs/270), `AccountsPerNetworkPerHour` (150), `SessionsPerAddress` (20 a minute), `RequestSeconds` (15), `MaxBodyBytes` (1 MB);
-for the save's own path `SaveSeconds` (240), `SavesAtOnce` (256) and `SavesAtOncePerAddress` (32), see "A save at 32 kbit/s". An
+for the save's own path `SaveSeconds` (240), `SavesAtOnce` (256) and `SavesAtOncePerAddress` (32), see "A save at 32 kbit/s"; counted by the store for
+each player and UTC day, `UploadsPerDay` (20) and `NamesPerDay` (3, docs/311). An
 IPv6 caller is its /64. Account creation also gives each IPv6 /48 a looser budget of its own,
 `AccountsPerNetworkPerHour` (task 42, review of 2026-12-17): a mobile carrier's players share a /48. A /64's refused
 requests spend none of it. `MaxDatabaseMb` (20,480): new accounts stop at 90 % of it, save uploads
@@ -903,7 +904,7 @@ As read on 2026-12-24 against the measurements above (the reasons are this readi
     Admin commands and jobs still block.
   - `secure_delete` is on for every connection (its cost: "Each endpoint on its own", above).
   - A claim's id is a hash of player, kind and period, so closing a week again makes the same claims.
-  - Retention also deletes the tickets, offers and upload counts of past days: none is read once its day is over.
+  - Retention also deletes the tickets, offers, upload counts and name counts of past days: none is read once its day is over.
   - The background jobs' switches are read after the host's configuration is whole. They were read before it, so the tests
     that turned them off ran with both on.
   - The admin commands do not migrate. A restore still does: the server is stopped, and its next start would.
@@ -938,3 +939,5 @@ As read on 2026-12-24 against the measurements above (the reasons are this readi
   `GoldenMessagesTests` sends them again. `PhoneOne/` is the client library of that day under another name, never edited, and `FrozenPhoneTests` plays a week with it.
   - A new door, code or word goes into the file first; its answer is written by the explicit test `WriteTheAnswers`, which leaves the old ones as they are.
   - A new table (`Server:Rules`) is turned on only when an app that carries both tables has been out for some weeks: a phone with another table gets 426 and no fight.
+- **170 (LIST-9).** A name may be drawn again three times a UTC day (`name_days`; `Server:Limits:NamesPerDay`; docs/311, THREATS.md).
+  - The refusal is `rate_limited` with Retry-After until midnight UTC: no new word, so every phone reads it. `/metricz` counts it with the others.

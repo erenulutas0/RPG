@@ -1,3 +1,4 @@
+using System.Globalization;
 using Cryptforge.Server.Contracts;
 using Cryptforge.Server.Rules;
 
@@ -127,19 +128,31 @@ public static class AccountEndpoints
             return player is null ? Auth.Refused() : Results.Json(View(player));
         });
 
-        // A new name, drawn from the word list. The player cannot type one.
-        app.MapPost("/v1/account/name", async (HttpContext context, IStore store, TimeProvider clock) =>
+        // A new name, drawn from the word list. The player cannot type one, nor draw until a wanted one comes: a few a UTC day
+        // (DisplayNames.DrawsPerDay). A phone reads the refusal as it reads any limit's, with the seconds until the next day.
+        app.MapPost("/v1/account/name", async (HttpContext context, IStore store, TimeProvider clock, IConfiguration configuration) =>
         {
             (Auth.Caller? caller, IResult? error) = Auth.Authenticate(context, store, clock);
             if (error is not null)
                 return error;
-            string name = DisplayNames.Draw();
-            PlayerRecord? player = await store.WriteAsync(s =>
+            int perDay = Limits.Settings.From(configuration).NamesPerDay;
+            DateTimeOffset now = clock.GetUtcNow();
+            string day = Tickets.Day(now), name = DisplayNames.Draw();
+            // Asked and counted in one write: many calls at once draw no more than one after another.
+            (PlayerRecord? player, IResult? signedOut) = await Auth.Write(store, clock, caller!, s =>
             {
-                s.SetDisplayName(caller!.PlayerId, name);
+                if (s.NamesDrawnOn(caller!.PlayerId, day) >= perDay)
+                    return null;
+                s.CountNameDrawn(caller.PlayerId, day);
+                s.SetDisplayName(caller.PlayerId, name);
                 return s.FindPlayer(caller.PlayerId);
             }, context.RequestAborted);
-            return player is null ? Auth.Refused() : Results.Json(View(player));
+            if (signedOut is not null)
+                return signedOut;
+            if (player is not null)
+                return Results.Json(View(player));
+            context.Response.Headers.RetryAfter = ((int)Math.Ceiling((Tickets.ResetsAt(now) - now).TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+            return ApiErrors.Reply(ErrorCodes.RateLimited, $"{perDay} names a day; the next one tomorrow (UTC).");
         });
 
         // Links the signed-in account to a Play Games account. One Play Games account links one player. A link is a sign-in

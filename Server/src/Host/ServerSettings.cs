@@ -11,7 +11,7 @@ public static class ServerSettings
     {
         "Limits:PerAddress", "Limits:PerToken", "Limits:AccountsPerAddressAtOnce", "Limits:AccountsPerAddressPerHour",
         "Limits:AccountsPerNetworkPerHour",
-        "Limits:SessionsPerAddress", "Limits:UploadsPerDay", "Limits:SavesAtOnce", "Limits:SavesAtOncePerAddress",
+        "Limits:SessionsPerAddress", "Limits:UploadsPerDay", "Limits:NamesPerDay", "Limits:SavesAtOnce", "Limits:SavesAtOncePerAddress",
     };
 
     private static readonly string[] PositiveNumbers = CallerLimits.Concat(new[]
