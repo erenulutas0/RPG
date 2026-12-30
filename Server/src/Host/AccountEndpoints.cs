@@ -59,7 +59,11 @@ public static class AccountEndpoints
             SessionReply? session = playerId is null
                 ? null
                 : await Issue(store, clock, playerId, s => s.FindPlayerByPlayGames(hash!) == playerId, context.RequestAborted);
-            return session is null ? Auth.Refused() : Results.Json(session);
+            if (session is not null)
+                return Results.Json(session);
+            // Told only to whoever holds a good code of that Play Games account, and about no other: a phone that asked for a
+            // deletion and lost the answer learns here that it is done (task 178).
+            return hash is null ? Auth.Refused() : ApiErrors.Reply(ErrorCodes.PlayGamesUnlinked, "No account is linked to this Play Games account.");
         }).RequireRateLimiting(Limits.Sessions);
 
         // Signs out: this token is revoked.
@@ -274,7 +278,7 @@ public static class AccountEndpoints
         }, cancellation);
         return !made ? null : new SessionReply
         {
-            token = token, expiresAt = WireTime.Format(expires), expiresInSeconds = (int)Credentials.SessionLifetime.TotalSeconds,
+            token = token, expiresAt = WireTime.Format(expires), expiresInSeconds = (int)Credentials.SessionLifetime.TotalSeconds, playerId = playerId,
         };
     }
 

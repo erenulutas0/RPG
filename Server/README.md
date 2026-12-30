@@ -59,7 +59,7 @@ One SQLite file (`Server:Database`, default `.data/arena.db` under the host's co
 | `POST /v1/handshake` | `HandshakeRequest` -> `HandshakeReply`, or 426 `update_required` | 02 |
 | `POST /v1/accounts` | -> 201 `CreateAccountReply` (player id, secret shown once, drawn name) | 04 |
 | `POST /v1/sessions` | `SessionRequest` -> `SessionReply` (token for 24 h), or 401 | 04 |
-| `POST /v1/sessions/play-games` | `PlayGamesRequest` -> `SessionReply` for the linked account, or 401 | 04 |
+| `POST /v1/sessions/play-games` | `PlayGamesRequest` -> `SessionReply` for the linked account, or 401 (`play_games_unlinked` when the code is good and no account is linked to it) | 04, 178 |
 | `DELETE /v1/sessions` | revokes the caller's token -> 204 | 04 |
 | `DELETE /v1/sessions/all` | revokes every session of the player -> 204 | 16 |
 | `POST /v1/account/secret` | `RenewSecretRequest` (current secret, new one made on the phone) -> 204; old secret and every session end; resendable | 16 |

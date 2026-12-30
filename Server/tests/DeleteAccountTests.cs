@@ -218,4 +218,288 @@ public sealed class DeleteAccountTests
         Assert.That(phone.Account!.pendingSecret, Is.Not.Empty);
         Assert.That(link ? (await client.LinkPlayGames(Owner)).IsOk : (await client.DeleteAccount()).IsOk, Is.True);
     }
+
+    // ---- "Delete my data" (task 178): the server first, the keys only after its answer ----
+
+    // Takes an exchange to the server or not, brings its answer back or not, or answers for it (Instead), as a proxy on the way does.
+    private sealed class Tunnel : ITransport
+    {
+        private readonly ITransport _inner;
+        public readonly List<string> Sent = new();
+        public Func<TransportRequest, bool> Reaches = _ => true, Answers = _ => true;
+        public Func<TransportRequest, TransportResponse?> Instead = _ => null;
+        public Tunnel(TestHost host) => _inner = new HttpClientTransport(host.Client);
+
+        public async Task<TransportResponse> Send(TransportRequest request, CancellationToken cancellation)
+        {
+            Sent.Add(request.Method + " " + request.Path);
+            if (!Reaches(request))
+                throw new TransportException("no network");
+            if (Instead(request) is { } other)
+                return other;
+            bool answers = Answers(request);
+            TransportResponse response = await _inner.Send(request, cancellation);
+            return answers ? response : throw new TransportException("lost");
+        }
+    }
+
+    private static string Kept(Phone phone) => JsonSerializer.Serialize(phone.Account, Json);
+
+    // An account of this phone's own, put aside for the one Play Games is linked to (UsePlayGamesAccount): the phone holds the only key to it.
+    private static async Task<(Phone Phone, string Own, string Linked)> WithOnePutAside(TestHost host, Tunnel network, Func<string?> code)
+    {
+        ArenaClient other = Client(host, new Phone());
+        string linked = (await other.CreateAccount()).Value.playerId;
+        Assert.That((await other.LinkPlayGames(Owner)).IsOk);
+        var phone = new Phone();
+        ArenaClient client = Client(host, phone, _ => Task.FromResult(code()!), network);
+        string own = (await client.CreateAccount()).Value.playerId;
+        client.UsePlayGamesAccount(await client.CheckAccount(Owner));
+        Assert.That((phone.Account!.playerId, phone.Account.previousPlayerId), Is.EqualTo((linked, own)));
+        return (phone, own, linked);
+    }
+
+    [Test]
+    public async Task EveryAccountThePhoneHoldsAKeyToGoes()
+    {
+        await using TestHost host = await Host();
+        var network = new Tunnel(host);
+        (Phone phone, string own, string linked) = await WithOnePutAside(host, network, () => Owner);
+        CallResult<Empty> gone = await Client(host, phone, _ => Task.FromResult(Owner), network).DeleteEveryAccount();
+        Assert.That(gone.IsOk, Is.True, gone.Outcome + " " + gone.ErrorCode);
+        string left = AccountTests.DumpAllText(host.Database.Path);
+        Assert.That(left, Does.Not.Contain(linked));
+        Assert.That(left, Does.Not.Contain(own), "the account put aside: with the phone's file its only key goes");
+    }
+
+    // With a renewal of its secret whose answer was lost before it was put aside: the server holds the newer one.
+    [Test]
+    public async Task TheAccountPutAsideGoesByTheSecretThatStands()
+    {
+        await using TestHost host = await Host();
+        ArenaClient other = Client(host, new Phone());
+        Assert.That((await other.CreateAccount()).IsOk);
+        Assert.That((await other.LinkPlayGames(Owner)).IsOk);
+        var phone = new Phone();
+        var network = new Tunnel(host);
+        ArenaClient client = Client(host, phone, _ => Task.FromResult(Owner), network);
+        string own = (await client.CreateAccount()).Value.playerId, old = phone.Account!.secret;
+        Assert.That((await client.RenewSecret()).IsOk);
+        client.UsePlayGamesAccount(await client.CheckAccount(Owner));
+        (phone.Account!.previousSecret, phone.Account.previousPendingSecret) = (old, phone.Account.previousSecret);
+        Assert.That((await client.DeleteEveryAccount()).IsOk, Is.True);
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Not.Contain(own));
+    }
+
+    // The account went and the word of it did not come back: the client asks once more, and "gone" is the answer.
+    [Test]
+    public async Task AnAnswerLostOnTheWayIsAskedForAgain([Values] bool byPlayGames)
+    {
+        await using TestHost host = await Host();
+        var network = new Tunnel(host);
+        var phone = new Phone();
+        ArenaClient client = Client(host, phone, _ => Task.FromResult(Owner), network);
+        string id = (await client.CreateAccount()).Value.playerId;
+        if (byPlayGames)
+        {
+            Assert.That((await client.LinkPlayGames(Owner)).IsOk);
+            phone.Account = new StoredAccount { playerId = id, playGames = true };
+        }
+        int lost = 0;
+        network.Answers = r => r.Method != "DELETE" || lost++ > 0;
+        CallResult<Empty> gone = await client.DeleteEveryAccount();
+        Assert.That((gone.Outcome, lost > 0), Is.EqualTo((CallOutcome.Ok, true)));
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Not.Contain(id));
+    }
+
+    // The request was lost and not the answer: the account stands, so it is deleted now.
+    [Test]
+    public async Task ARequestLostOnTheWayIsSentAgain()
+    {
+        await using TestHost host = await Host();
+        var network = new Tunnel(host);
+        var phone = new Phone();
+        ArenaClient client = Client(host, phone, transport: network);
+        string id = (await client.CreateAccount()).Value.playerId;
+        int lost = 0;
+        network.Reaches = r => r.Method != "DELETE" || lost++ > 0;
+        Assert.That((await client.DeleteEveryAccount()).IsOk, Is.True);
+        Assert.That(lost, Is.EqualTo(2));
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Not.Contain(id));
+    }
+
+    // No network, from the first or from the moment the account went: not done, and nothing on the phone has changed, so that the next try ends it.
+    [Test]
+    public async Task WithoutANetworkNothingIsDoneAndTheNextTryEndsIt([Values] bool theServerHeardIt, [Values] bool oneAside)
+    {
+        await using TestHost host = await Host();
+        var network = new Tunnel(host);
+        Phone phone;
+        string id;
+        if (oneAside)
+            (phone, id, _) = await WithOnePutAside(host, network, () => Owner);
+        else
+        {
+            phone = new Phone();
+            id = (await Client(host, phone, transport: network).CreateAccount()).Value.playerId;
+        }
+        ArenaClient client = Client(host, phone, _ => Task.FromResult(Owner), network);
+        string kept = Kept(phone);
+        bool down = !theServerHeardIt;
+        network.Reaches = _ => !down;
+        network.Answers = r => !(down = down || r.Method == "DELETE");
+        CallResult<Empty> answer = await client.DeleteEveryAccount();
+        Assert.That(answer.Outcome, Is.EqualTo(CallOutcome.Offline));
+        Assert.That(Kept(phone), Is.EqualTo(kept), "the keys stay");
+        Assert.That(AccountTests.DumpAllText(host.Database.Path).Contains(id), Is.EqualTo(!theServerHeardIt || oneAside));
+
+        network.Reaches = network.Answers = _ => true;
+        // As after a new start: no token is remembered. The account Play Games was linked to is gone, or somebody else stands there: the player says which.
+        CallResult<Empty> next = await Client(host, phone, _ => Task.FromResult(Owner), network).DeleteEveryAccount();
+        Assert.That((next.Outcome, next.ErrorCode), Is.EqualTo(theServerHeardIt && oneAside ? (CallOutcome.SignedOut, ErrorCodes.PlayGamesUnlinked) : (CallOutcome.Ok, "")));
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Not.Contain(id));
+    }
+
+    // The phone's Play Games is another person's now (a family phone): its code opens their account, which is not this phone's to delete, read or write.
+    [Test]
+    public async Task AnotherPersonsPlayGamesIsNotThisPhonesAccount()
+    {
+        await using TestHost host = await Host();
+        ArenaClient first = Client(host, new Phone()), second = Client(host, new Phone());
+        string mine = (await first.CreateAccount()).Value.playerId, theirs = (await second.CreateAccount()).Value.playerId;
+        Assert.That((await first.LinkPlayGames(Owner)).IsOk && (await second.LinkPlayGames(Thief)).IsOk);
+        var phone = new Phone { Account = new StoredAccount { playerId = mine, playGames = true } };
+        string who = Thief;
+        ArenaClient client = Client(host, phone, _ => Task.FromResult(who));
+        foreach (CallResult<Empty> answer in new[] { await client.DeleteEveryAccount(), await client.DeleteAccount() })
+            Assert.That((answer.Outcome, answer.ErrorCode), Is.EqualTo((CallOutcome.SignedOut, ArenaClient.OtherPlayGamesCode)));
+        // Any call says why, so that the game does not take it for "your account is gone" and clear its keys.
+        CallResult<SaveUploadReply> save = await client.UploadSave(0, new byte[] { 1, 2, 3 });
+        Assert.That((save.Outcome, save.ErrorCode), Is.EqualTo((CallOutcome.SignedOut, ArenaClient.OtherPlayGamesCode)), "a save would land in their account");
+        CallResult<AccountReply> look = await client.Account();
+        Assert.That((look.Outcome, look.ErrorCode), Is.EqualTo((CallOutcome.SignedOut, ArenaClient.OtherPlayGamesCode)));
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Contain(mine).And.Contain(theirs));
+        foreach (string? code in new[] { Thief, null })
+        {
+            AccountCheck check = await client.CheckAccount(code);
+            Assert.That((check.State, check.StoredPlayerId, check.PlayGamesPlayerId), Is.EqualTo((AccountState.OtherAccount, mine, theirs)), "the game asks which");
+        }
+        who = Owner;
+        Assert.That((await client.DeleteEveryAccount()).IsOk, Is.True);
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Not.Contain(mine).And.Contain(theirs));
+    }
+
+    // The game may ask CheckAccount without a code of its own (it signs in by the plugin's): what it finds can be used.
+    [Test]
+    public async Task TheOtherAccountFoundWithoutACodeCanBeUsed()
+    {
+        await using TestHost host = await Host();
+        ArenaClient first = Client(host, new Phone()), second = Client(host, new Phone());
+        string mine = (await first.CreateAccount()).Value.playerId, theirs = (await second.CreateAccount()).Value.playerId;
+        Assert.That((await second.LinkPlayGames(Thief)).IsOk);
+        var phone = new Phone { Account = new StoredAccount { playerId = mine, playGames = true } };
+        ArenaClient client = Client(host, phone, _ => Task.FromResult(Thief));
+        client.UsePlayGamesAccount(await client.CheckAccount());
+        Assert.That((phone.Account!.playerId, phone.Account.playGames), Is.EqualTo((theirs, true)));
+        Assert.That((await client.Account()).Value.playerId, Is.EqualTo(theirs));
+    }
+
+    // "No account is linked to you" is said to a phone whose account is gone, and to somebody who never had one on a phone that keeps another's: not gone,
+    // the player says who they are. A phone that has just sent the deletion itself knows (AnAnswerLostOnTheWayIsAskedForAgain).
+    [Test]
+    public async Task SomebodyWithoutAnAccountIsNoProofThatMineIsGone()
+    {
+        await using TestHost host = await Host();
+        ArenaClient first = Client(host, new Phone());
+        string mine = (await first.CreateAccount()).Value.playerId;
+        Assert.That((await first.LinkPlayGames(Owner)).IsOk);
+        var phone = new Phone { Account = new StoredAccount { playerId = mine, playGames = true } };
+        CallResult<Empty> answer = await Client(host, phone, _ => Task.FromResult(Thief)).DeleteEveryAccount();
+        Assert.That((answer.Outcome, answer.ErrorCode), Is.EqualTo((CallOutcome.SignedOut, ErrorCodes.PlayGamesUnlinked)));
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Contain(mine));
+    }
+
+    // A 401 that is not the arena's (a hotel's network, a proxy before the server) says nothing about any account.
+    [Test]
+    public async Task ARefusalThatIsNotTheServersIsNotGone([Values] bool aside, [Values("", "<html>Sign in to our network</html>", "{}")] string body)
+    {
+        await using TestHost host = await Host();
+        var network = new Tunnel(host);
+        (Phone phone, string own, string linked) = await WithOnePutAside(host, network, () => Owner);
+        if (!aside)
+            phone.Account = new StoredAccount { playerId = own, secret = phone.Account!.previousSecret };
+        network.Instead = r => r.Path == "/v1/sessions" ? new TransportResponse { Status = 401, Body = body } : null;
+        ArenaClient client = Client(host, phone, _ => Task.FromResult(Owner), network);
+        Assert.That((await client.DeleteEveryAccount()).IsOk, Is.False);
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Contain(own));
+        if (!aside)
+            Assert.That((await client.CheckAccount()).State, Is.EqualTo(AccountState.Offline), "Lost would have the game throw the key away");
+        network.Instead = _ => null;
+        Assert.That((await client.DeleteEveryAccount()).IsOk, Is.EqualTo(!aside), "aside: Play Games has no account any more, and the player is asked");
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Not.Contain(own).And.Not.Contain(aside ? linked : own));
+    }
+
+    // Play Games is not to be had for the account on the phone, which is not done; the one put aside needs none, and goes.
+    [Test]
+    public async Task TheAccountPutAsideGoesThoughTheOtherCannot([Values("", "an old code", Thief)] string code)
+    {
+        await using TestHost host = await Host();
+        var network = new Tunnel(host);
+        (Phone phone, string own, string linked) = await WithOnePutAside(host, network, () => Owner);
+        string kept = Kept(phone);
+        CallResult<Empty> answer = await Client(host, phone, _ => Task.FromResult(code), network).DeleteEveryAccount();
+        Assert.That(Kept(phone), Is.EqualTo(kept));
+        Assert.That(answer.ErrorCode, Is.EqualTo(code == Thief ? ErrorCodes.PlayGamesUnlinked : ArenaClient.PlayGamesNeededCode));
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Contain(linked).And.Not.Contain(own));
+        Assert.That((await Client(host, phone, _ => Task.FromResult(Owner), network).DeleteEveryAccount()).IsOk, Is.True);
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Not.Contain(linked));
+    }
+
+    // A code Play Games does not take says nothing about the account, neither to a deletion nor to a look.
+    [Test]
+    public async Task ACodeThatIsNotTakenIsNotGone()
+    {
+        await using TestHost host = await Host();
+        ArenaClient first = Client(host, new Phone());
+        string mine = (await first.CreateAccount()).Value.playerId;
+        Assert.That((await first.LinkPlayGames(Owner)).IsOk);
+        var phone = new Phone { Account = new StoredAccount { playerId = mine, playGames = true } };
+        CallResult<Empty> stale = await Client(host, phone, _ => Task.FromResult("an old code")).DeleteEveryAccount();
+        Assert.That((stale.Outcome, stale.ErrorCode), Is.EqualTo((CallOutcome.Refused, ArenaClient.PlayGamesNeededCode)), "as with no code: sign in there and ask again");
+        Assert.That((await Client(host, phone, _ => Task.FromResult("an old code")).CheckAccount()).State, Is.EqualTo(AccountState.PlayGamesNeeded), "nothing is known, and the account lives");
+        Assert.That((await Client(host, new Phone()).CheckAccount("an old code")).State, Is.EqualTo(AccountState.Offline), "a new account would be made beside the old one");
+        Assert.That((await first.DeleteAccount()).IsOk);
+        CallResult<Empty> elsewhere = await Client(host, phone, _ => Task.FromResult(Owner)).DeleteEveryAccount();
+        Assert.That((elsewhere.Outcome, elsewhere.ErrorCode), Is.EqualTo((CallOutcome.SignedOut, ErrorCodes.PlayGamesUnlinked)), "deleted from another phone: the player says so");
+    }
+
+    // No account, and one that is gone already or whose secret was replaced: the phone holds no key that opens anything, so there is nothing to keep.
+    [Test]
+    public async Task AKeyThatOpensNothingIsNoReasonToKeepIt()
+    {
+        await using TestHost host = await Host();
+        var phone = new Phone();
+        var network = new Tunnel(host);
+        ArenaClient client = Client(host, phone, transport: network);
+        Assert.That((await client.DeleteEveryAccount()).IsOk, Is.True);
+        Assert.That(network.Sent, Is.Empty, "a phone that never made an account asks nobody");
+        Assert.That((await client.CreateAccount()).IsOk);
+        Assert.That((await client.DeleteEveryAccount()).IsOk, Is.True);
+        Assert.That((await client.DeleteEveryAccount()).IsOk, Is.True);
+    }
+
+    [Test]
+    public async Task TheRateLimitSaysHowLongToWait()
+    {
+        await using TestHost host = await Host(b => b.Configuration["Server:Limits:SessionsPerAddress"] = "2");
+        var phone = new Phone();
+        ArenaClient client = Client(host, phone);
+        string id = (await client.CreateAccount()).Value.playerId;
+        for (int i = 0; i < 2; i++)
+            Assert.That(await Lives(host, new CreateAccountReply { playerId = id, secret = phone.Account!.secret }), Is.True);
+        CallResult<Empty> answer = await client.DeleteEveryAccount();
+        Assert.That((answer.Outcome, answer.ErrorCode), Is.EqualTo((CallOutcome.Refused, ErrorCodes.RateLimited)));
+        Assert.That(answer.RetryAfter, Is.GreaterThan(TimeSpan.Zero));
+        Assert.That(AccountTests.DumpAllText(host.Database.Path), Does.Contain(id));
+    }
 }

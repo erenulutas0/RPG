@@ -43,6 +43,9 @@ namespace Cryptforge.Server.Contracts
         public string expiresAt = "";
         // The token's life from now, in seconds: what a phone times it by, whatever its own clock says.
         public int expiresInSeconds;
+        // Whose session it is: a Play Games code signs in whoever Play Games names, and that need not be the account the phone
+        // keeps (task 178).
+        public string playerId = "";
     }
 
     // POST /v1/sessions/play-games (sign in with a linked account): the phone's Play Games server auth code. The server
