@@ -21,6 +21,8 @@ namespace PhoneOne.Contracts
         public const string BadRequest = "bad_request";
         // 401: no token, or a token that is wrong, expired or revoked; or wrong account credentials.
         public const string Unauthorized = "unauthorized";
+        // 401 to a Play Games sign-in: the code was good, and no account is linked to that Play Games account (any more).
+        public const string PlayGamesUnlinked = "play_games_unlinked";
         // 404: the thing asked for does not exist (or is not the caller's to see).
         public const string NotFound = "not_found";
         // 409: an Idempotency-Key reused with a different request.
@@ -56,7 +58,7 @@ namespace PhoneOne.Contracts
         // Every code above, for tests and for the phone's translation table.
         public static readonly string[] All =
         {
-            BadRequest, Unauthorized, NotFound, IdempotencyConflict, SaveConflict, PlayGamesTaken, PayloadTooLarge, UploadQuota, StorageFull, InvalidBuild,
+            BadRequest, Unauthorized, PlayGamesUnlinked, NotFound, IdempotencyConflict, SaveConflict, PlayGamesTaken, PayloadTooLarge, UploadQuota, StorageFull, InvalidBuild,
             OpponentNotOffered, NoDefence, UpdateRequired, TicketEmpty, RateLimited, Busy, Internal,
         };
     }
