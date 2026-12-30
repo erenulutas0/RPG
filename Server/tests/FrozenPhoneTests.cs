@@ -20,7 +20,7 @@ public sealed class FrozenPhoneTests
     private const string Head = "// The first phone, as it went out (docs/273). Never edited: PhoneOne/README.md.\n#nullable disable\n#pragma warning disable\n";
 
     // SHA-256 over the copy, file by file. It changes with FreezeThePhone alone, and never again once a build with the arena is out.
-    private const string Frozen = "C71762533BADA8182F45FC0F2A0C6D34A47D9148C91FB50C6588B43ED711D062";
+    private const string Frozen = "13E18870107BE8AE0735348B7538AAE0C69BAE25CA842A7661DF1AD73AAD48DF";
 
     private static string Folder(params string[] parts)
     {

@@ -39,7 +39,7 @@ public static class ApiErrors
     public static int StatusOf(string code) => code switch
     {
         ErrorCodes.BadRequest => StatusCodes.Status400BadRequest,
-        ErrorCodes.Unauthorized => StatusCodes.Status401Unauthorized,
+        ErrorCodes.Unauthorized or ErrorCodes.PlayGamesUnlinked => StatusCodes.Status401Unauthorized,
         ErrorCodes.NotFound => StatusCodes.Status404NotFound,
         ErrorCodes.IdempotencyConflict or ErrorCodes.SaveConflict or ErrorCodes.PlayGamesTaken => StatusCodes.Status409Conflict,
         ErrorCodes.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,

@@ -19,6 +19,7 @@ words why: weapon crits ability_forge_burst ability_iron_resolve ability_shield_
 # The codes of a refusal with their status. A code never changes its status or its meaning.
 code bad_request: 400 a phone that is broken
 code unauthorized: 401 the phone signs in again; if that is refused too, "signed out"
+code play_games_unlinked: 401 2026-12-30: "no arena account belongs to this Play Games account"; no phone with the arena was out before that day
 code not_found: 404 "nothing there"
 code idempotency_conflict: 409 nobody but a broken phone
 code save_conflict: 409 the player chooses between two saves

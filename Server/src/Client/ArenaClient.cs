@@ -36,6 +36,16 @@ namespace Cryptforge.Server.Client
 
         public bool IsOk => Outcome == CallOutcome.Ok;
 
+        // DeleteAccount's own: the deletion itself left the phone, and not only the sign-in before it.
+        internal bool Sent;
+        // With SignedOut: the server itself refused the account's secret, so the phone's key opens nothing.
+        internal bool Gone;
+
+        internal CallResult<TOther> As<TOther>() => new CallResult<TOther>
+        {
+            Outcome = Outcome, ErrorCode = ErrorCode, Message = Message, Status = Status, RetryAfter = RetryAfter, Gone = Gone,
+        };
+
         internal static CallResult<T> Of(CallOutcome outcome, int status = 0, string code = "", string message = "") =>
             new CallResult<T> { Outcome = outcome, Status = status, ErrorCode = code ?? "", Message = message ?? "" };
     }
@@ -220,7 +230,7 @@ namespace Cryptforge.Server.Client
             if (signIn.NoPlayGamesCode)
                 return PlayGamesNeeded<Empty>();
             if (signIn.Outcome != null)
-                return CallResult<Empty>.Of(signIn.Outcome.Value);
+                return signIn.As<Empty>();
             var request = new DeleteAccountRequest { secret = account.secret ?? "" };
             if (account.playGames)
             {
@@ -231,7 +241,75 @@ namespace Cryptforge.Server.Client
                 request.secret = "";
                 request.authCode = code;
             }
-            return await Call<Empty>("DELETE", "/v1/account", request, authed: true, retry: false, cancellation);
+            return Sent(await Call<Empty>("DELETE", "/v1/account", request, authed: true, retry: false, cancellation));
+        }
+
+        // What "Delete my data" asks before it erases a thing on the phone (task 178). Deletes every account this phone holds a
+        // key to: its own, and the one put aside when another was taken from Play Games (StoredAccount.previous*). Ok means that
+        // no key stored here opens an account any more - deleted now, gone before, or replaced on another phone - and only then
+        // may the game throw them away; on every other answer they must stay, for a key thrown away leaves an account nobody can
+        // delete. Takes nothing out of the store, so asking again goes on where this ended. An answer lost on the way is asked
+        // for again by a sign-in, which finds the account there or gone.
+        // SignedOut with ErrorCodes.PlayGamesUnlinked is the one answer the client cannot settle: the stored account signs in by
+        // Play Games, and no account is linked to who is signed in there now. Either it is gone (deleted elsewhere, or an answer
+        // lost on an earlier try), or that is somebody else, and it lives. The game asks the player.
+        public async Task<CallResult<Empty>> DeleteEveryAccount(CancellationToken cancellation = default)
+        {
+            StoredAccount stored = _store.LoadAccount();
+            if (stored == null)
+                return CallResult<Empty>.Of(CallOutcome.Ok);
+            CallResult<Empty> own = await UntilGone(() => DeleteAccount(cancellation), cancellation);
+            // Where Play Games stands in the way of the one, the other goes all the same; where nobody answers, or a wait is asked
+            // for, it is not tried.
+            bool goesOn = own.IsOk || own.Outcome == CallOutcome.SignedOut || own.ErrorCode == PlayGamesNeededCode;
+            if (!goesOn || string.IsNullOrEmpty(stored.previousPlayerId))
+                return own;
+            CallResult<Empty> aside = await UntilGone(() => DeletePrevious(stored, cancellation), cancellation);
+            return own.IsOk ? aside : own;
+        }
+
+        private async Task<CallResult<Empty>> UntilGone(Func<Task<CallResult<Empty>>> delete, CancellationToken cancellation)
+        {
+            bool lost = false;
+            for (int attempt = 1; ; attempt++)
+            {
+                CallResult<Empty> result = await delete();
+                // "No account is linked" to the very sign-in that opened it a moment ago: the deletion whose answer was lost arrived.
+                if (result.IsOk || result.Gone || lost && result.ErrorCode == ErrorCodes.PlayGamesUnlinked)
+                    return CallResult<Empty>.Of(CallOutcome.Ok, result.Status);
+                // Sent, and no answer; or the token died between the sign-in and the deletion. A sign-in finds out.
+                lost |= result.Sent && result.Outcome == CallOutcome.Offline;
+                bool unknown = result.Sent && (result.Outcome == CallOutcome.Offline || result.Status == 401);
+                if (!unknown || attempt >= _options.MaxAttempts)
+                    return result;
+                _token = null;
+            }
+        }
+
+        // The account put aside signs in by its secret, or by the one whose renewal was never answered; its token is no other
+        // call's.
+        private async Task<CallResult<Empty>> DeletePrevious(StoredAccount stored, CancellationToken cancellation)
+        {
+            foreach (string secret in new[] { stored.previousSecret, stored.previousPendingSecret })
+            {
+                if (string.IsNullOrEmpty(secret))
+                    continue;
+                CallResult<SessionReply> session = await Call<SessionReply>("POST", "/v1/sessions",
+                    new SessionRequest { playerId = stored.previousPlayerId, secret = secret }, authed: false, retry: true, cancellation);
+                if (RefusedByTheServer(session))
+                    continue;
+                return session.IsOk
+                    ? Sent(await Call<Empty>("DELETE", "/v1/account", new DeleteAccountRequest { secret = secret }, authed: true, retry: false,
+                        cancellation, token: session.Value.token))
+                    : Unanswered(session).As<Empty>();
+            }
+            return new CallResult<Empty> { Outcome = CallOutcome.SignedOut, Gone = true };
+        }
+
+        private static CallResult<Empty> Sent(CallResult<Empty> result)
+        {
+            result.Sent = true;
+            return result;
         }
 
         // The stored account, signed in and with the secret that stands: a renewal whose answer was lost leaves two, and a
@@ -333,6 +411,9 @@ namespace Cryptforge.Server.Client
         // DeleteAccount on an account that signs in by Play Games, when the game gave no code: nothing was sent.
         public const string PlayGamesNeededCode = "play_games_needed";
 
+        // With SignedOut: the phone's Play Games is signed in as somebody whose account is not the stored one (task 178).
+        public const string OtherPlayGamesCode = "play_games_other";
+
         // A new fight. Its key and request are stored before anything is sent; only an answer clears them. Refused while
         // an earlier fight is pending, so its key is never overwritten (task 16).
         public Task<CallResult<FightReply>> Fight(FightRequest request, CancellationToken cancellation = default)
@@ -403,7 +484,7 @@ namespace Cryptforge.Server.Client
         {
             (StoredAccount account, SignIn signIn) = await Settled(cancellation);
             if (signIn.Outcome != null)
-                return CallResult<AccountReply>.Of(signIn.Outcome.Value);
+                return signIn.As<AccountReply>();
             return await Call<AccountReply>("POST", "/v1/account/play-games",
                 new LinkPlayGamesRequest { authCode = authCode ?? "", secret = account.secret ?? "" }, authed: true, retry: false, cancellation);
         }
@@ -429,10 +510,19 @@ namespace Cryptforge.Server.Client
                 storedSignsIn = outcome == null;
                 if (outcome != null && outcome != CallOutcome.SignedOut)
                     return new AccountCheck { State = AccountState.Offline, StoredPlayerId = check.StoredPlayerId };
-                // A Play Games account the game gave no code for: unknown, never Lost - Lost takes a 401 to a fresh code
-                // (task 42a). With a code passed here, the Play Games look below decides.
-                if (outcome == CallOutcome.SignedOut && stored.playGames && signIn.NoPlayGamesCode && string.IsNullOrEmpty(playGamesAuthCode))
-                    return new AccountCheck { State = AccountState.PlayGamesNeeded, StoredPlayerId = check.StoredPlayerId };
+                // A Play Games account the game gave no good code for: unknown, never Lost - Lost takes the server's word that no
+                // account is linked (tasks 42a and 178). With a code passed here, the Play Games look below decides.
+                if (outcome == CallOutcome.SignedOut && stored.playGames && string.IsNullOrEmpty(playGamesAuthCode))
+                {
+                    if (signIn.NoPlayGamesCode)
+                        return new AccountCheck { State = AccountState.PlayGamesNeeded, StoredPlayerId = check.StoredPlayerId };
+                    if (signIn.Said?.ErrorCode == OtherPlayGamesCode)
+                        return new AccountCheck
+                        {
+                            State = AccountState.OtherAccount, StoredPlayerId = check.StoredPlayerId, PlayGamesPlayerId = signIn.Said.Value.playerId,
+                            PlayGamesSession = signIn.Said.Value,
+                        };
+                }
             }
             if (!string.IsNullOrEmpty(playGamesAuthCode))
             {
@@ -447,9 +537,9 @@ namespace Cryptforge.Server.Client
                     check.PlayGamesPlayerId = account.Value.playerId;
                     check.PlayGamesSession = session.Value;
                 }
-                else if (session.Outcome == CallOutcome.Offline || session.Outcome == CallOutcome.Refused && session.Status != 401)
+                else if (session.Outcome == CallOutcome.Offline || session.Outcome == CallOutcome.Refused && session.ErrorCode != ErrorCodes.PlayGamesUnlinked)
                 {
-                    // Play Games could not be asked: what the stored account alone says.
+                    // Play Games could not be asked, or did not take the code: what the stored account alone says.
                     if (storedSignsIn)
                         check.State = AccountState.SignedIn;
                     else
@@ -567,9 +657,9 @@ namespace Cryptforge.Server.Client
                 }
                 else if (authed)
                 {
-                    CallOutcome? signedIn = await EnsureToken(cancellation);
-                    if (signedIn != null)
-                        return CallResult<T>.Of(signedIn.Value);
+                    SignIn signedIn = await SignInIfNeeded(cancellation);
+                    if (signedIn.Outcome != null)
+                        return signedIn.As<T>();
                     request.Headers["Authorization"] = "Bearer " + _token;
                 }
 
@@ -634,18 +724,34 @@ namespace Cryptforge.Server.Client
         }
 
         // How a sign-in ended: Outcome null when a token is ready; NoPlayGamesCode when it was a Play Games account's and
-        // the game gave no code (ClientOptions.PlayGamesCode gave none), so its SignedOut says nothing about the account
-        // (task 42a). A result of the call's own, never a field another call could overwrite before it is read.
+        // the game gave no code (ClientOptions.PlayGamesCode gave none) or one Play Games did not take, so its SignedOut says
+        // nothing about the account (tasks 42a and 178). A result of the call's own, never a field another call could overwrite
+        // before it is read.
         private struct SignIn
         {
             public CallOutcome? Outcome;
             public bool NoPlayGamesCode;
+            // What the server said to the sign-in itself (a rate limit and its wait, whose key it refused, whose account it opened).
+            public CallResult<SessionReply> Said;
 
             public static implicit operator SignIn(CallOutcome? outcome) => new SignIn { Outcome = outcome };
+
+            public CallResult<T> As<T>() => Said != null ? Said.As<T>() : CallResult<T>.Of(Outcome.Value, 0, NoPlayGamesCode ? PlayGamesNeededCode : "");
         }
 
-        // null when a token is ready; otherwise how the call ends.
-        private async Task<CallOutcome?> EnsureToken(CancellationToken cancellation) => (await SignInIfNeeded(cancellation)).Outcome;
+        private static SignIn Out(string code, bool gone, SessionReply others = null) => new SignIn
+        {
+            Outcome = CallOutcome.SignedOut,
+            Said = new CallResult<SessionReply> { Outcome = CallOutcome.SignedOut, Status = 401, ErrorCode = code, Gone = gone, Value = others },
+        };
+
+        // The arena's own 401 says so in its body. One without it is somebody's on the way (a hotel's network, a proxy), and no word
+        // about any account (task 178).
+        private static bool RefusedByTheServer(CallResult<SessionReply> session) =>
+            session.Outcome == CallOutcome.Refused && session.Status == 401 && session.ErrorCode == ErrorCodes.Unauthorized;
+
+        private static CallResult<SessionReply> Unanswered(CallResult<SessionReply> session) =>
+            session.Outcome == CallOutcome.Refused && session.Status == 401 ? CallResult<SessionReply>.Of(CallOutcome.Offline, 401) : session;
 
         private async Task<SignIn> SignInIfNeeded(CancellationToken cancellation)
         {
@@ -667,16 +773,25 @@ namespace Cryptforge.Server.Client
                         return new SignIn { Outcome = CallOutcome.SignedOut, NoPlayGamesCode = true };
                     CallResult<SessionReply> byPlayGames = await Call<SessionReply>("POST", "/v1/sessions/play-games",
                         new PlayGamesRequest { authCode = code }, authed: false, retry: false, cancellation);
-                    if (byPlayGames.Outcome == CallOutcome.Refused && byPlayGames.Status == 401)
-                        return CallOutcome.SignedOut;
+                    if (RefusedByTheServer(byPlayGames))
+                        return new SignIn { Outcome = CallOutcome.SignedOut, NoPlayGamesCode = true };
+                    if (byPlayGames.Outcome == CallOutcome.Refused && byPlayGames.ErrorCode == ErrorCodes.PlayGamesUnlinked)
+                        return Out(ErrorCodes.PlayGamesUnlinked, false);
                     if (!byPlayGames.IsOk)
-                        return byPlayGames.Outcome;
+                    {
+                        byPlayGames = Unanswered(byPlayGames);
+                        return new SignIn { Outcome = byPlayGames.Outcome, Said = byPlayGames };
+                    }
+                    // Play Games names somebody else on this phone now: their account is not to be read, written or deleted for
+                    // this one. CheckAccount reads OtherAccount, and the game asks which to keep.
+                    if (!string.IsNullOrEmpty(byPlayGames.Value.playerId) && byPlayGames.Value.playerId != account.playerId)
+                        return Out(OtherPlayGamesCode, false, byPlayGames.Value);
                     TakeToken(byPlayGames.Value);
                     return (CallOutcome?)null;
                 }
                 CallResult<SessionReply> session = await Call<SessionReply>("POST", "/v1/sessions",
                     new SessionRequest { playerId = account.playerId, secret = account.secret }, authed: false, retry: true, cancellation);
-                if (session.Outcome == CallOutcome.Refused && session.Status == 401 && !string.IsNullOrEmpty(account.pendingSecret))
+                if (RefusedByTheServer(session) && !string.IsNullOrEmpty(account.pendingSecret))
                 {
                     // The old secret is refused and a new one was sent: the server took it, only its answer was lost.
                     session = await Call<SessionReply>("POST", "/v1/sessions",
@@ -688,10 +803,13 @@ namespace Cryptforge.Server.Client
                         _store.SaveAccount(account);
                     }
                 }
-                if (session.Outcome == CallOutcome.Refused && session.Status == 401)
-                    return CallOutcome.SignedOut;
+                if (RefusedByTheServer(session))
+                    return Out(session.ErrorCode, true);
                 if (!session.IsOk)
-                    return session.Outcome;
+                {
+                    session = Unanswered(session);
+                    return new SignIn { Outcome = session.Outcome, Said = session };
+                }
                 TakeToken(session.Value);
                 return (CallOutcome?)null;
             }

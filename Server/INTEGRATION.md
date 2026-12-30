@@ -61,7 +61,7 @@ still answered.
 | `Offline` | Nothing came back after the client's retries (four tries, backing off). | "No connection" and a retry button. The pending fight is kept and resent with its key. |
 | `Refused` | The server said no. `ErrorCode` says why (`ErrorCodes`). | Per screen, below. `Status` 429 or 503 with `RetryAfter`: "busy, try in N s". `storage_full`: "the arena is full, try later". |
 | `UpdateRequired` | The app or its arena rules are not the server's (426). | "Update the app" with a store link. Never retry. |
-| `SignedOut` | No account, or its sign-in was refused. | Run `CheckAccount` (the first visit). |
+| `SignedOut` | No account, or its sign-in was refused. `ErrorCode` says which: `unauthorized` (the server does not know this key), `play_games_needed`, `play_games_other` or `play_games_unlinked`; empty with no account stored. | Run `CheckAccount` (the first visit). **Only `unauthorized` may make the game forget the stored account.** |
 
 ## 1. The first visit, and every launch
 
@@ -78,8 +78,8 @@ still answered.
 | `NoAccount` | No account here, and none linked to Play Games. | `CreateAccount()`, then the name (`RedrawName()` for another). |
 | `PlayGamesAccountFound` | No account here, but Play Games is linked to one: a new phone, or a reinstall. | "Continue as `<name>`?" Yes calls `UsePlayGamesAccount(check)`; No calls `CreateAccount()`. |
 | `OtherAccount` | This phone holds one account, and Play Games is linked to another (`StoredPlayerId`, `PlayGamesPlayerId`). **This is "a wrong account".** | Ask which to keep, with both names. `UsePlayGamesAccount(check)` switches and gives up a fight pending for the old account. The old account is kept on the phone (`previousPlayerId`); see "Going back" below. Keeping this phone's account changes nothing. |
-| `PlayGamesNeeded` | This phone's account signs in by Play Games, and the game gave no code (the plugin is signed out, or gave none). Nothing is known about the account yet. | "Sign in to Play Games to reach your arena account", with the plugin's sign-in. Then `CheckAccount(code)` again. **Never** "your account is gone": the account may be alive. |
-| `Lost` | This phone's account is refused and Play Games knows no account: a secret refused, or, for a Play Games account, a fresh code refused (401). **This is "a lost account":** it was deleted, removed by retention (unused 30 days; saves but no defence and no fight, 90 days without a sign-in; no sign-in for 400), or its secret was replaced on a phone with no Play Games link. | "Your arena account is gone" and `CreateAccount()` (clear the stored account first). Without Play Games, lost and replaced cannot be told apart. |
+| `PlayGamesNeeded` | This phone's account signs in by Play Games, and the game gave no code (the plugin is signed out, or gave none), or one Play Games did not take. Nothing is known about the account yet. | "Sign in to Play Games to reach your arena account", with the plugin's sign-in. Then `CheckAccount(code)` again. **Never** "your account is gone": the account may be alive. |
+| `Lost` | This phone's account is refused and Play Games knows no account: a secret refused, or, for a Play Games account, a good code no account is linked to (`play_games_unlinked`). **This is "a lost account":** it was deleted, removed by retention (unused 30 days; saves but no defence and no fight, 90 days without a sign-in; no sign-in for 400), or its secret was replaced on a phone with no Play Games link. | "Your arena account is gone" and `CreateAccount()` (clear the stored account first). Without Play Games, lost and replaced cannot be told apart. |
 | `Offline` / `UpdateRequired` | As above. | As above. |
 
 **Going back** (after `UsePlayGamesAccount` replaced this phone's account): while `previousPlayerId` is set, the
@@ -201,7 +201,16 @@ The week closes at Monday 00:00 UTC, on the first request after it or the server
 
 - `Export()` returns the account, the save headers (the bytes come from `DownloadSave`), the defence, the fights, the
   league weeks and the claims, as one document. PRIVACY.md section 3 says what it leaves out. Offer it before deleting.
-- `DeleteAccount()` proves whose account it is: the client sends the stored secret or, on a phone signed in by Play Games
+- **"Delete my data" calls `DeleteEveryAccount()`, and erases nothing on the phone before it answers `Ok`** (task 178). It
+  deletes the stored account and the one put aside for it (`StoredAccount.previous*`): the phone holds the only key to
+  both. `Ok` means that no key stored on the phone opens an account any more. On any other answer keep the file, for a key
+  thrown away leaves an account nobody can delete. Nothing is taken out of the store, so asking again goes on where it ended;
+  an answer lost on the way is asked for again by a sign-in. With no account stored it answers `Ok` and sends nothing. Where
+  Play Games stands in the way of the stored account, the one put aside is deleted all the same.
+- Where the player uses Play Games, run `CheckAccount(code)` first: an account whose secret was replaced on another phone
+  signs in by Play Games from then on and is deleted here; without that look its old secret opens nothing, the answer is
+  `Ok`, and the account lives on with the other phone.
+- `DeleteAccount()` deletes the stored account alone and is sent once. It proves whose account it is: the client sends the stored secret or, on a phone signed in by Play Games
   (`StoredAccount.playGames`), a fresh code it asks `ClientOptions.PlayGamesCode` for. That may show the plugin's sign-in,
   so ask "are you sure?" first.
 - The body travels with a `DELETE`. `UnityWebRequest.Delete` sends none: the game's `ITransport` builds a
@@ -212,19 +221,24 @@ The week closes at Monday 00:00 UTC, on the first request after it or the server
   | `Refused` `play_games_needed` | "Sign in to Play Games to delete this account", then again. Nothing was sent. |
   | `Refused` `unauthorized` | The server did not take the proof, and never says why. Run `CheckAccount`, then again. |
   | `Refused` `rate_limited` | "Try again in a minute" (`RetryAfter`): it shares the sign-ins' limit. |
-  | `SignedOut` | No account here, or this phone can no longer sign in: see below. |
-  | `Offline` | It may be gone or not. `CheckAccount` tells. |
+  | `SignedOut` `play_games_other` | Play Games is signed in as somebody else on this phone: "Sign in as yourself to delete this account", then again. |
+  | `SignedOut` `play_games_unlinked` | No account is linked to who is signed in to Play Games: it was deleted before, or this is somebody else and the account lives. Ask: "Is this your Play Games account? Then your arena account is already gone, and the data on this phone can go." Only at the player's yes erase the phone; else sign in as oneself, then again. |
+  | `SignedOut` `unauthorized` | `DeleteAccount` only: this phone can no longer sign in, see below. (`DeleteEveryAccount` answers `Ok`.) |
+  | `Offline` | It may be gone or not. "No connection. Nothing on this phone was deleted; try again." The next try tells. |
 
 - **A player who lost the secret** (a new phone, a wiped save) reaches the account by Play Games, when it was linked, and
   deletes it there. **One who has neither** cannot: show the privacy policy's contact address and this phone's player id, if
   it still has one. PRIVACY.md section 3 says what happens then.
-- `DeleteAccount()` is not retried. On `Ok`, clear the stored account and the pending fight in the game's save; the client
-  keeps them, and a later `CheckAccount` reads `Lost`.
+- On `Ok`, clear the stored account and the pending fight in the game's save; the client keeps them, and a later
+  `CheckAccount` reads `Lost`.
 - Everything with the player's id is removed. Fights against other players keep the other side's half.
 
 ## For the lead
 
 - `CheckAccount` never switches accounts without the player's word, except to sign in by Play Games as the very same account.
+- An account signed in by Play Games is never swapped for another in silence: when Play Games names somebody else, every call
+  reads `SignedOut` (`play_games_other`) and `CheckAccount` reads `OtherAccount`, with or without a code passed to it. Before task 178 the calls went to the other
+  person's account, `DeleteAccount` and `UploadSave` among them.
 - The client does not clear the stored account after `DeleteAccount`. The game's save is the game's, and an easy undo
   matters here.
 - The server tells "unknown player" and "wrong secret" apart for no one (THREATS T2). A lost account is told from a wrong

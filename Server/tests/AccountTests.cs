@@ -177,9 +177,11 @@ public sealed class AccountTests
         HttpResponseMessage unknown = await host.Client.PostAsJsonAsync("/v1/sessions/play-games",
             new PlayGamesRequest { authCode = FakePlayGamesVerifier.Prefix + "nobody" }, Json);
         Assert.That(unknown.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        Assert.That((await unknown.Content.ReadFromJsonAsync<ErrorReply>(Json))!.code, Is.EqualTo(ErrorCodes.PlayGamesUnlinked), "said to nobody but the holder of that Play Games account");
         HttpResponseMessage forged = await host.Client.PostAsJsonAsync("/v1/sessions/play-games",
             new PlayGamesRequest { authCode = "g-12345" }, Json);
         Assert.That(forged.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "not a code the verifier accepts");
+        Assert.That((await forged.Content.ReadFromJsonAsync<ErrorReply>(Json))!.code, Is.EqualTo(ErrorCodes.Unauthorized));
     }
 
     [Test]
